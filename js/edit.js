@@ -1,4 +1,4 @@
-// 편집 모드: 태그 편집 켜고 끄기, 새 #태그 추가, 새 짤 등록, pads.js 내보내기
+// 편집 모드: 태그 편집 켜고 끄기, 새 #태그 추가, 새 짤 등록(용량 경고), pads.js 내보내기
 // (카드 안의 태그 버튼을 눌렀을 때의 처리는 view.js의 onTagButtonClick)
 
 const editModeBtn = $('editModeBtn');
@@ -44,34 +44,54 @@ newTagInput.addEventListener('keydown', e => {
 });
 
 // ── 새 짤 등록 ─────────────────────────────────────────
-// 파일 이름으로 짤을 만들어 목록에 넣는다. 파일 자체는 images 폴더에 따로 올려야 하고,
+// 파일 이름으로 짤 정보를 만든다. 파일 점검에서 '등록'을 누를 때도 쓴다
+function makePad(fileName, mimeType = '') {
+  const name = fileName.normalize('NFC');   // 맥에서 고른 파일은 한글 자모가 풀려 있을 수 있어 합쳐 둔다
+  const path = `images/${name}`;
+  const label = name.replace(/\.[^/.]+$/, '');
+  const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+  const isVideo = ext === 'mp4' || ext === 'webm' || mimeType.startsWith('video/');
+  const isGif = ext === 'gif' || mimeType === 'image/gif';
+  return isVideo
+    ? { video: path, label, cat: 'video', tags: ['MEME'] }
+    : { image: path, label, cat: isGif ? 'gif' : 'img', tags: ['짤'] };
+}
+
+const isRegistered = pad => state.pads.some(p => padFilePath(p) === padFilePath(pad) || p.label === pad.label);
+
+// 고른 파일을 목록에 넣는다. 파일은 'GitHub에 저장'을 누를 때 함께 올라가고(_file),
 // 그 전까지는 브라우저 안의 임시 주소(_previewUrl)로 보여준다
 function registerNewFiles(files) {
   if (!files || !files.length) return;
 
-  let added = 0;
+  const added = [], skipped = [], blocked = [], warnings = [];
   Array.from(files).forEach(file => {
-    const path = `images/${file.name}`;
-    const label = file.name.replace(/\.[^/.]+$/, '');
-    if (state.pads.some(p => (p.video || p.image) === path || p.label === label)) return;   // 이미 있는 짤
+    const pad = makePad(file.name, file.type);
+    if (isRegistered(pad)) { skipped.push(pad.label); return; }
 
-    const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
-    const isVideo = ext === 'mp4' || ext === 'webm' || file.type.startsWith('video/');
-    const isGif = ext === 'gif' || file.type === 'image/gif';
-    const pad = isVideo
-      ? { video: path, label, cat: 'video', tags: ['MEME'] }
-      : { image: path, label, cat: isGif ? 'gif' : 'img', tags: ['짤'] };
+    const level = sizeLevelOf(file.size);
+    if (level && level.level === 'block') { blocked.push(`${pad.label} (${formatBytes(file.size)})`); return; }
+    if (level) warnings.push(`${pad.label} ${formatBytes(file.size)}: ${level.text}`);
+
+    pad._file = file;
     try { pad._previewUrl = URL.createObjectURL(file); } catch (e) {}
+    state.fileSizes[padFilePath(pad)] = file.size;
     state.pads.push(pad);
-    added++;
+    added.push(pad);
   });
 
-  if (!added) {
-    showToast('이미 등록된 파일이거나 지원하지 않는 형식입니다.');
-    return;
+  if (added.length) render();
+
+  // 문제가 있으면 오래 보여준다
+  if (blocked.length) {
+    showToast(`❌ 100MB가 넘어서 GitHub에 올릴 수 없어 뺐어요: ${blocked.join(', ')}`, 6000);
+  } else if (warnings.length) {
+    showToast(`⚠️ 큰 파일 ${warnings.length}개 — ${warnings.join(' / ')}`, 6000);
+  } else if (added.length) {
+    showToast(`🎉 새 짤 ${added.length}개 등록됨! 태그를 고른 뒤 'GitHub에 저장'을 누르세요.`, 2500);
+  } else if (skipped.length) {
+    showToast('이미 등록된 파일이에요.');
   }
-  render();
-  showToast(`🎉 새 짤 ${added}개 등록됨! 태그를 선택한 뒤 pads.js를 다운로드하세요.`);
 }
 
 dropZone.addEventListener('click', () => fileInput.click());

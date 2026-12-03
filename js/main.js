@@ -28,6 +28,7 @@ $('clearRecentBtn').addEventListener('click', () => {
 
 if (Array.isArray(window.pads)) {
   loadPadData();
+  initGithub();
   renderFilterChips();
   render();
   renderRecent();

@@ -144,6 +144,16 @@ function padMetaHtml(p) {
     </div>`;
 }
 
+// 편집 모드에서만: 올릴 차례인 새 파일(⬆)과 10MB 넘는 파일의 크기를 배지 하나로
+function fileBadgesHtml(p) {
+  const size = state.fileSizes[padFilePath(p)];
+  const level = size ? sizeLevelOf(size) : null;
+  if (!p._file && !level) return '';
+  const text = (p._file ? '⬆' : '') + (level ? `${p._file ? ' ' : ''}${formatBytes(size)}` : '');
+  const title = [p._file ? 'GitHub에 저장하면 올라갈 새 파일' : '', level ? level.text : ''].filter(Boolean).join(' · ');
+  return `<span class="file-badge ${level ? `size-badge ${level.level}` : 'pending'}" title="${title}">${text}</span>`;
+}
+
 function padCardHtml(p) {
   const format = padFormat(p), fav = isFav(p);
   const src = escapeHtml(padSrc(p)), label = escapeHtml(p.label);
@@ -162,7 +172,7 @@ function padCardHtml(p) {
     <button type="button" class="pad-corner-btn zoom-btn" title="원본 비율 크게 보기 (우클릭 가능)">🔍</button>
     <button type="button" class="pad-corner-btn fav-btn ${fav ? 'active' : ''}" title="즐겨찾기 고정">${fav ? '★' : '☆'}</button>
     <div class="pad-top">
-      <div class="pad-format-row"><span class="tag ${format}">${FORMAT_NAME[format]}</span></div>
+      <div class="pad-format-row"><span class="tag ${format}">${FORMAT_NAME[format]}</span>${state.editMode ? fileBadgesHtml(p) : ''}</div>
       <div class="thumb-area">
         ${thumb}
         ${dotsHtml(state.personList, 'left', '@')}
@@ -248,6 +258,7 @@ function onTagButtonClick(p, tag) {
   grid.querySelectorAll(`.pad[data-pad-key="${CSS.escape(padKey(p))}"] .edit-tag-btn[data-t="${CSS.escape(tag)}"]`)
     .forEach(btn => btn.classList.toggle('on', turnedOn));
   updateCounts();
+  updateSaveStatus();
 }
 
 // ── 그리드 ─────────────────────────────────────────────
@@ -280,6 +291,8 @@ function render() {
       visiblePads.push(p);
     });
   });
+
+  updateSaveStatus();
 
   if (!visiblePads.length) {
     grid.innerHTML = `<div class="empty-note">${cat === 'fav'

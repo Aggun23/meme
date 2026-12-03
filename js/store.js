@@ -11,6 +11,7 @@ const state = {
   typeList: [],    // +분류 (pads.js의 typeList)
   themeList: [],   // #태그 (pads.js의 extraTagList + 짤에 달려 있는 그 밖의 태그)
   personList: [],  // @인물 (pads.js의 personList)
+  fileSizes: {},   // 파일 경로 → 크기(바이트). 새로 등록할 때와 파일 점검 때 채워진다
   favKeys: [],     // 이 브라우저에 저장된 즐겨찾기 (짤의 파일 경로)
   recent: [],      // 최근 사용한 짤, 최신순
   filters: { cat: 'all', type: 'all', theme: 'all', person: 'all' },   // 필터 칩에서 고른 값
@@ -19,6 +20,7 @@ const state = {
 
 // ── 짤 하나에 대한 정보 ────────────────────────────────
 const padKey = p => p.video || p.image || p.label;         // 짤을 구분하는 값 (파일 경로)
+const padFilePath = p => p.video || p.image;              // 저장소 안의 파일 경로 (images/…)
 const padSrc = p => p._previewUrl || p.video || p.image;   // 화면에 보여줄 주소 (방금 등록한 파일은 임시 주소)
 const fileFormat = p => p.video ? 'video' : /\.gif($|\?)/i.test(p.image || '') ? 'gif' : 'img';   // 실제 파일 종류 (복사 방식이 이것으로 정해진다)
 const padFormat = p => p.cat || fileFormat(p);   // 화면의 포맷 (이모티콘은 파일 종류와 상관없이 cat: 'emoji')

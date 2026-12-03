@@ -51,15 +51,34 @@ function downloadFile(url, fileName) {
   a.remove();
 }
 
+// ── 파일 크기 ──────────────────────────────────────────
+const MB = 1024 * 1024;
+
+function formatBytes(bytes) {
+  if (bytes >= MB) return `${(bytes / MB).toFixed(1)}MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)}KB`;
+  return `${bytes}B`;
+}
+
+// 큰 파일 기준. 위에서부터 처음 맞는 것 하나를 쓴다
+//   100MB: GitHub이 파일을 받지 않는다 / 50MB: GitHub이 경고한다 / 20MB: 디코 무료 계정 첨부 한도
+const SIZE_LEVELS = [
+  { min: 100 * MB, level: 'block',  text: 'GitHub에 올릴 수 없는 크기 (100MB 이상)' },
+  { min: 50 * MB,  level: 'danger', text: 'GitHub 경고 크기 (50MB 이상)' },
+  { min: 20 * MB,  level: 'warn',   text: '디코 무료 첨부 한도(20MB) 넘음' },
+  { min: 10 * MB,  level: 'heavy',  text: '무거움 (10MB 이상, 열 때 느림)' },
+];
+const sizeLevelOf = bytes => SIZE_LEVELS.find(l => bytes >= l.min) || null;
+
 // ── 토스트 ─────────────────────────────────────────────
 let toastTimer = null;
 
-function showToast(message) {
+function showToast(message, duration = 1400) {
   const toast = $('toast');
   toast.textContent = message;
   toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 1400);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
 }
 
 // ── 이미지를 못 불러왔을 때 ────────────────────────────
