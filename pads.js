@@ -227,6 +227,7 @@ var pads = [
   { image: 'images/와이라노.png', label: '와이라노', cat: 'img', tags: ['짤'] },
   { image: 'images/완벽한 육각형 정실.png', label: '완벽한 육각형 정실', cat: 'emoji', tags: [] },
   { image: 'images/완벽히 이해했어.jpg', label: '완벽히 이해했어', cat: 'img', tags: ['짤'] },
+  { image: 'images/우 로 롱.webp', label: '우 로 롱', cat: 'img', tags: ['짤', '슈우로롱'] },
   { image: 'images/우로롱.gif', label: '우로롱', cat: 'gif', tags: ['짤', '슈우로롱'] },
   { image: 'images/우매함의 봉우리.jpg', label: '우매함의 봉우리', cat: 'img', tags: ['짤', 'MEME', '공부'] },
   { image: 'images/유어웰컴.jpg', label: '유어웰컴', cat: 'img', tags: ['짤'] },
